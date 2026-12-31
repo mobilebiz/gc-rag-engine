@@ -84,6 +84,11 @@ export const config = {
     // queryExpansion / spellCorrection を伴わないため、想定質問から離れた
     // 言い回しでは根拠が弱くなり得る。既定は従来どおりの 2 往復。
     singleRoundTrip: str(process.env.SEARCH_SINGLE_ROUNDTRIP).toLowerCase() === 'true',
+    // true にすると answerQuery による質問の言い換え (queryRephraser) を止める。
+    // 短い質問が言い換えで FAQ から離れ、載っている質問でも回答が見送られることがある。
+    // 1 往復の経路と組み合わせると、速さを保ったまま見送りを防げる。既定は従来どおり false。
+    disableQueryRephraser:
+      str(process.env.SEARCH_DISABLE_QUERY_REPHRASER).toLowerCase() === 'true',
   },
 
   // --- 検索 API の認証 ---

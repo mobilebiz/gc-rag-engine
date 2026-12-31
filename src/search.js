@@ -149,6 +149,29 @@ function answerGenerationSpec() {
   return spec;
 }
 
+/** 質問の言い換えを止める設定。止めないときは何も送らず、API の既定に任せる。 */
+export function queryUnderstanding() {
+  return config.search.disableQueryRephraser
+    ? { queryUnderstandingSpec: { queryRephraserSpec: { disable: true } } }
+    : {};
+}
+
+/**
+ * ログに残す回答の有無。
+ *
+ * 回答を見送ったときも answerText には「検索語句の要約を生成できませんでした。」という
+ * 定型文が入る。文字列の有無だけで判定すると、見送りが「回答あり」に数えられる。
+ *
+ * @param {object} [answer] answerQuery のレスポンスの answer
+ */
+export function answerOutcome(answer) {
+  const skippedReasons = answer?.answerSkippedReasons ?? [];
+  return {
+    hasAnswer: Boolean(answer?.answerText) && skippedReasons.length === 0,
+    ...(skippedReasons.length > 0 ? { skippedReasons } : {}),
+  };
+}
+
 function servingConfigPath(client) {
   return client.projectLocationCollectionEngineServingConfigPath(
     config.projectNumber,
@@ -174,6 +197,7 @@ async function searchSingleRoundTrip(query) {
   const [answerResponse] = await conversationalClient.answerQuery({
     servingConfig,
     query: { text: query },
+    ...queryUnderstanding(),
     relatedQuestionsSpec: { enable: true },
     searchSpec: { searchParams: { maxReturnResults: config.search.pageSize } },
     answerGenerationSpec: answerGenerationSpec(),
@@ -186,7 +210,7 @@ async function searchSingleRoundTrip(query) {
 
   logger.info('回答を生成しました', {
     mode: 'single',
-    hasAnswer: Boolean(answer),
+    ...answerOutcome(answerResponse.answer),
     related: relatedQuestions.length,
     references: references.length,
     searchMs: 0,
@@ -239,6 +263,7 @@ async function searchTwoRoundTrips(query) {
   const answerRequest = {
     servingConfig,
     query: { text: query },
+    ...queryUnderstanding(),
     relatedQuestionsSpec: { enable: true },
     answerGenerationSpec: answerGenerationSpec(),
   };
@@ -264,7 +289,7 @@ async function searchTwoRoundTrips(query) {
   // 回答生成そのものなのかを切り分けられる
   logger.info('回答を生成しました', {
     mode: 'two-step',
-    hasAnswer: Boolean(answer),
+    ...answerOutcome(answerResponse.answer),
     related: relatedQuestions.length,
     searchMs,
     answerMs,
