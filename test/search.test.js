@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.DOTENV_CONFIG_PATH = '/nonexistent';
+// 既定値のテストが、実行環境の設定に左右されないようにする
+delete process.env.SEARCH_DISABLE_QUERY_REPHRASER;
 
 const { toAnswerReferences } = await import('../src/search.js');
 
