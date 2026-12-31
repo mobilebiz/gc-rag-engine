@@ -74,3 +74,36 @@ test('URI とタイトルのキー空間を混同しない', () => {
     { title: 'gs://b/faq_1.txt', link: '' },
   ]);
 });
+
+const { queryUnderstanding, answerOutcome } = await import('../src/search.js');
+const { config } = await import('../src/config.js');
+
+test('質問の言い換えは、既定では API に任せる', () => {
+  assert.equal(config.search.disableQueryRephraser, false);
+  assert.deepEqual(queryUnderstanding(), {});
+});
+
+test('設定すると質問の言い換えを止めて問い合わせる', () => {
+  config.search.disableQueryRephraser = true;
+  try {
+    assert.deepEqual(queryUnderstanding(), {
+      queryUnderstandingSpec: { queryRephraserSpec: { disable: true } },
+    });
+  } finally {
+    config.search.disableQueryRephraser = false;
+  }
+});
+
+test('回答を見送った定型文は「回答あり」に数えない', () => {
+  assert.deepEqual(
+    answerOutcome({
+      answerText: '検索語句の要約を生成できませんでした。以下が検索結果です。',
+      answerSkippedReasons: ['NO_RELEVANT_CONTENT'],
+    }),
+    { hasAnswer: false, skippedReasons: ['NO_RELEVANT_CONTENT'] }
+  );
+  assert.deepEqual(answerOutcome({ answerText: '月額 7,980 円です。', answerSkippedReasons: [] }), {
+    hasAnswer: true,
+  });
+  assert.deepEqual(answerOutcome(undefined), { hasAnswer: false });
+});

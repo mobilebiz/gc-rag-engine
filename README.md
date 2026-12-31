@@ -108,6 +108,7 @@ cp .env.sample .env
 | `ANSWER_MAX_REFERENCES` | | レスポンスに含める参照数（既定 `3`） |
 | `SEARCH_PAGE_SIZE` | | 検索の取得件数（既定 `10`） |
 | `SEARCH_SINGLE_ROUNDTRIP` | | `true` で `search` を省き `answerQuery` だけで回答（既定 `false`） |
+| `SEARCH_DISABLE_QUERY_REPHRASER` | | `true` で `answerQuery` による質問の言い換えを止める（既定 `false`）。1 往復モードと併用を推奨 |
 | `SMOKE_TEST_QUERY` | | パイプライン最後の疎通確認クエリ。未設定ならスキップ |
 | `LOG_LEVEL` | | `debug` / `info` / `warn` / `error`（既定 `info`） |
 | `SEARCH_API_KEYS` | ✓* | 検索 API のキー。カンマ区切りで複数可。Cloud Run へは Secret Manager から注入 |
@@ -785,6 +786,18 @@ SEARCH_SINGLE_ROUNDTRIP=true
 > 回答が返らない割合が増えていないか継続的に確認してください。
 > `ignoreLowRelevantContent: false` にすると回答は返るようになりますが、
 > 関連の薄い文書を根拠にするため、別の品質劣化と引き換えになります。
+
+#### 質問の言い換えを止める（`SEARCH_DISABLE_QUERY_REPHRASER`）
+
+`answerQuery` は既定で質問を言い換えてから検索します。短い質問では言い換えが FAQ から離れ、
+載っている質問でも回答が見送られることがあります。1 往復モードを使うときは、併せて止めてください。
+
+```bash
+SEARCH_SINGLE_ROUNDTRIP=true
+SEARCH_DISABLE_QUERY_REPHRASER=true
+```
+
+上の「料金プランについて」も、この組み合わせでは回答が返ります（2026-12-31 に確認）。
 
 ---
 
